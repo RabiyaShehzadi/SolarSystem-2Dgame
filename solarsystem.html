@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space War Game - Solar System Battle</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        .control-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            min-width: 220px;
+            max-width: 220px;
+            z-index: 100;
+            transition: transform 0.3s ease-in-out;
+        }
+
+        .control-panel.hidden {
+            transform: translateX(-100%);
+        }
+
+        .info-panel.hidden {
+            transform: translateX(100%);
+        }
+
+        .panel-toggle {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            color: #4fc3f7;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 101;
+            transition: all 0.3s;
+        }
+
+        .panel-toggle:hover {
+            background: rgba(79, 195, 247, 0.2);
+        }
+
+        .panel-toggle.right {
+            left: auto;
+            right: 20px;
+        }
+
+        .control-panel h2 {
+            margin-bottom: 15px;
+            color: #4fc3f7;
+            font-size: 1.3rem;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 5px;
+            background: #333;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            background: #4fc3f7;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .value-display {
+            min-width: 50px;
+            text-align: right;
+            color: #4fc3f7;
+            font-weight: bold;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            background: #4fc3f7;
+            color: #000;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #29b6f6;
+        }
+
+        button.active {
+            background: #f44336;
+        }
+
+        button.active:hover {
+            background: #d32f2f;
+        }
+
+        .info-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            min-width: 250px;
+            max-height: 80vh;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .info-panel h3 {
+            color: #4fc3f7;
+            margin-bottom: 10px;
+        }
+
+        .planet-info {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+            border-left: 3px solid #4fc3f7;
+        }
+
+        .planet-info h4 {
+            color: #fff;
+            margin-bottom: 5px;
+        }
+
+        .planet-info p {
+            font-size: 0.85rem;
+            color: #aaa;
+            margin: 3px 0;
+        }
+
+        .instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            font-size: 0.85rem;
+            z-index: 100;
+        }
+
+        .instructions h4 {
+            color: #4fc3f7;
+            margin-bottom: 8px;
+        }
+
+        .instructions ul {
+            list-style: none;
+            color: #aaa;
+        }
+
+        .instructions li {
+            margin: 3px 0;
+        }
+
+        .toggle-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            z-index: 101;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .stats {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            font-size: 0.85rem;
+            z-index: 100;
+        }
+
+        .stats p {
+            margin: 5px 0;
+            color: #aaa;
+        }
+
+        /* Game UI Styles */
+        .game-ui {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 200;
+        }
+
+        .game-hud {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 2px solid #4fc3f7;
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hud-label {
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        .hud-value {
+            color: #4fc3f7;
+            font-weight: bold;
+            font-size: 1.1rem;
+            min-width: 50px;
+        }
+
+        .health-bar {
+            width: 150px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #4fc3f7;
+        }
+
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4caf50, #8bc34a);
+            width: 100%;
+            transition: width 0.3s;
+        }
+
+        .game-over-screen, .start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .game-over-screen.hidden, .start-screen.hidden {
+            display: none;
+        }
+
+        .game-over-content, .start-content {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border-radius: 15px;
+            border: 2px solid #4fc3f7;
+            max-width: 500px;
+        }
+
+        .game-over-content h2, .start-content h1 {
+            color: #4fc3f7;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+        }
+
+        .game-over-content p, .start-content p {
+            color: #fff;
+            margin: 10px 0;
+            font-size: 1.2rem;
+        }
+
+        .controls-info {
+            background: rgba(79, 195, 247, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .controls-info h3 {
+            color: #4fc3f7;
+            margin-bottom: 10px;
+        }
+
+        .controls-info p {
+            margin: 8px 0;
+            font-size: 1rem;
+        }
+
+        .game-btn {
+            background: #4fc3f7;
+            color: #000;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .game-btn:hover {
+            background: #29b6f6;
+            transform: scale(1.05);
+        }
+
+        /* Tabs for switching */
+        .tabs {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #4fc3f7;
+            color: #4fc3f7;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover {
+            background: rgba(79, 195, 247, 0.2);
+        }
+
+        .tab-btn.active {
+            background: #4fc3f7;
+            color: #000;
+        }
+
+        /* 2D Game Container */
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+        }
+
+        #gameContainer.active {
+            display: flex;
+        }
+
+        #gameCanvas {
+            background: #000;
+            border: 4px solid #4fc3f7;
+            box-shadow: 0 0 20px rgba(79, 195, 247, 0.5);
+        }
+
+        .game-title {
+            color: #4fc3f7;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(79, 195, 247, 0.8);
+        }
+
+        /* Game Over Overlay */
+        .game-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            color: white;
+        }
+
+        .game-overlay.active {
+            display: flex;
+        }
+
+        .game-overlay-content {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border-radius: 15px;
+            border: 3px solid #4fc3f7;
+            max-width: 400px;
+        }
+
+        .game-overlay h2 {
+            color: #4fc3f7;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+
+        .game-overlay p {
+            font-size: 1.2rem;
+            margin: 10px 0;
+        }
+
+        .restart-btn {
+            background: #4fc3f7;
+            color: #000;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .restart-btn:hover {
+            background: #29b6f6;
+            transform: scale(1.05);
+        }
+
+        .back-btn {
+            background: #666;
+            margin-top: 10px;
+        }
+
+        .back-btn:hover {
+            background: #777;
+        }
+
+        .mission-failed {
+            color: #ff4444;
+            margin: 20px 0;
+            font-size: 1.8rem;
+        }
+
+        .final-score-text {
+            font-size: 1.3rem;
+            color: #4fc3f7;
+        }
+
+        .score-value {
+            color: #ffff00;
+            font-weight: bold;
+        }
+
+        .enemies-text {
+            font-size: 1.1rem;
+        }
+
+        .enemies-value {
+            color: #00ff00;
+            font-weight: bold;
+        }
+
+        .game-ui.hidden {
+            display: none;
+        }
+
+        .start-screen.hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('solar')">🌌 Solar System</button>
+        <button class="tab-btn" onclick="switchTab('game')">🎮 2D Shooting Game</button>
+    </div>
+
+    <div id="canvas-container"></div>
+    <div id="gameContainer">
+        <h2 class="game-title">🚀 SPACE WAR GAME</h2>
+        <canvas id="gameCanvas" width="500" height="400"></canvas>
+        <div class="game-overlay" id="gameOverlay">
+            <div class="game-overlay-content">
+                <h2 id="overlayTitle">🚀 SPACE WAR GAME</h2>
+                <h3 class="mission-failed">MISSION FAILED</h3>
+                <p class="final-score-text">Final Score: <span id="finalScoreDisplay" class="score-value">0</span></p>
+                <p class="enemies-text">Enemies Destroyed: <span id="enemiesDestroyed" class="enemies-value">0</span></p>
+                <button class="restart-btn" id="restartGameBtn">🔄 Restart Mission</button>
+                <button class="restart-btn back-btn" id="backToSolarBtn">🌌 Return to Solar System</button>
+            </div>
+        </div>
+    </div>
+
+    <button class="panel-toggle" id="controlToggle" title="Toggle Controls">☰</button>
+    <button class="panel-toggle right" id="infoToggle" title="Toggle Planet Info">ℹ</button>
+
+    <div class="control-panel" id="controlPanel">
+        <h2>🌌 Solar System Controls</h2>
+        
+        <div class="control-group">
+            <label>Animation Speed</label>
+            <div class="slider-container">
+                <input type="range" id="speedSlider" min="0" max="5" step="0.1" value="1" title="Adjust animation speed">
+                <span class="value-display" id="speedValue">1.0x</span>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>Camera Distance</label>
+            <div class="slider-container">
+                <input type="range" id="cameraSlider" min="50" max="500" step="10" value="200" title="Adjust camera distance">
+                <span class="value-display" id="cameraValue">200</span>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>Show Orbits</label>
+            <div class="slider-container">
+                <input type="checkbox" id="showOrbits" checked title="Toggle orbit lines visibility">
+            </div>
+        </div>
+
+
+        <button id="playPauseBtn">⏸ Pause</button>
+        <button id="resetBtn">🔄 Reset View</button>
+        <button id="focusSunBtn">☀ Focus Sun</button>
+        <button id="autoRotateBtn">🔄 Auto Rotate</button>
+        <button id="showTrailsBtn">✨ Show Trails</button>
+    </div>
+
+    <div class="info-panel hidden" id="infoPanel">
+        <h3>📊 Planet Information</h3>
+        <div id="planetInfoContainer"></div>
+    </div>
+
+
+    <div class="stats" id="stats">
+        <p>FPS: <span id="fps">60</span></p>
+        <p>Planets: 8</p>
+        <p>Time: <span id="time">0</span>s</p>
+    </div>
+
+    <!-- Game UI - Hidden (for 3D game, not needed) -->
+    <div class="game-ui hidden" id="gameUI">
+        <div class="game-hud">
+            <div class="hud-item">
+                <span class="hud-label">Health:</span>
+                <div class="health-bar">
+                    <div class="health-fill" id="healthFill"></div>
+                </div>
+                <span class="hud-value" id="healthValue">100</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Score:</span>
+                <span class="hud-value" id="scoreValue">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Enemies:</span>
+                <span class="hud-value" id="enemyCount">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Ammo:</span>
+                <span class="hud-value" id="ammoValue">∞</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div class="game-over-screen hidden" id="gameOverScreen">
+        <div class="game-over-content">
+            <h2>Game Over!</h2>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <p>Enemies Destroyed: <span id="finalKills">0</span></p>
+            <button id="restartBtn" class="game-btn">Restart Game</button>
+        </div>
+    </div>
+
+    <!-- Start Screen - Hidden (not needed for 2D game) -->
+    <div class="start-screen hidden" id="startScreen">
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Scene Setup
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Camera position
+        camera.position.set(0, 100, 200);
+        camera.lookAt(0, 0, 0);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0x404040, 0.5);
+        scene.add(ambientLight);
+
+        const sunLight = new THREE.PointLight(0xffffff, 2, 1000);
+        sunLight.position.set(0, 0, 0);
+        scene.add(sunLight);
+
+        // Add stars background
+        const starsGeometry = new THREE.BufferGeometry();
+        const starsMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.5 });
+        const starsVertices = [];
+        for (let i = 0; i < 10000; i++) {
+            const x = (Math.random() - 0.5) * 2000;
+            const y = (Math.random() - 0.5) * 2000;
+            const z = (Math.random() - 0.5) * 2000;
+            starsVertices.push(x, y, z);
+        }
+        starsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starsVertices, 3));
+        const stars = new THREE.Points(starsGeometry, starsMaterial);
+        scene.add(stars);
+
+        // Planet data with textures
+        const textureLoader = new THREE.TextureLoader();
+        
+        const planets = [
+            { 
+                name: 'Mercury', 
+                distance: 25, 
+                size: 2.5, 
+                color: 0x8c7853, 
+                speed: 0.04, 
+                rotationSpeed: 0.01,
+                texture: 'https://solarsystem.nasa.gov/system/resources/detail_files/1786_PIA15160_mercury_globe.jpg',
+                hasRings: false
+            },
+            { 
+                name: 'Venus', 
+                distance: 35, 
+                size: 3.0, 
+                color: 0xffc649, 
+                speed: 0.03, 
+                rotationSpeed: 0.008,
+                texture: 'https://solarsystem.nasa.gov/system/resources/detail_files/1788_PIA00142_venus_globe.jpg',
+                hasRings: false
+            },
+            { 
+                name: 'Earth', 
+                distance: 45, 
+                size: 3.2, 
+                color: 0x6b93d6, 
+                speed: 0.02, 
+                rotationSpeed: 0.01,
+                texture: 'https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73909/world.topo.bathy.200412.3x5400x2700.jpg',
+                hasRings: false,
+                hasMoon: true
+            },
+            { 
+                name: 'Mars', 
+                distance: 60, 
+                size: 2.8, 
+                color: 0xc1440e, 
+                speed: 0.015, 
+                rotationSpeed: 0.012,
+                texture: 'https://solarsystem.nasa.gov/system/resources/detail_files/1787_PIA00407_mars_globe.jpg',
+                hasRings: false
+            },
+            { 
+                name: 'Jupiter', 
+                distance: 90, 
+                size: 6.5, 
+                color: 0xd8ca9d, 
+                speed: 0.008, 
+                rotationSpeed: 0.02,
+                texture: 'https://solarsystem.nasa.gov/system/resources/detail_files/1789_PIA02873_jupiter_globe.jpg',
+                hasRings: false
+            },
+            { 
+                name: 'Saturn', 
+                distance: 120, 
+                size: 5.5, 
+                color: 0xfad5a5, 
+                speed: 0.006, 
+                rotationSpeed: 0.015,
+                texture: 'https://solarsystem.nasa.gov/system/resources/detail_files/1790_PIA01997_saturn_globe.jpg',
+                hasRings: true
+            },
+            { 
+                name: 'Uranus', 
+                distance: 150, 
+                size: 4.0, 
+                color: 0x4fd0e7, 
+                speed: 0.004, 
+                rotationSpeed: 0.01,
+                texture: 'https://solarsystem.nasa.gov/system/resources/detail_files/1791_PIA18182_uranus_globe.jpg',
+                hasRings: false
+            },
+            { 
+                name: 'Neptune', 
+                distance: 180, 
+                size: 3.8, 
+                color: 0x4b70dd, 
+                speed: 0.003, 
+                rotationSpeed: 0.009,
+                texture: 'https://solarsystem.nasa.gov/system/resources/detail_files/1792_PIA01492_neptune_globe.jpg',
+                hasRings: false
+            }
+        ];
+
+        // Create Sun with texture
+        const sunGeometry = new THREE.SphereGeometry(3, 64, 64);
+        const sunTexture = textureLoader.load('https://i.imgur.com/sunTexture.jpg', 
+            () => {}, 
+            () => {
+                // Fallback if texture fails
+                sunMaterial.color.setHex(0xffff00);
+            }
+        );
+        const sunMaterial = new THREE.MeshBasicMaterial({ 
+            map: sunTexture,
+            color: 0xffff00,
+            emissive: 0xffff00,
+            emissiveIntensity: 0.5
+        });
+        const sun = new THREE.Mesh(sunGeometry, sunMaterial);
+        scene.add(sun);
+
+        // Add multiple glow layers to sun
+        const sunGlowLayers = [];
+        for (let i = 0; i < 3; i++) {
+            const sunGlow = new THREE.Mesh(
+                new THREE.SphereGeometry(3.5 + i * 0.3, 32, 32),
+                new THREE.MeshBasicMaterial({ 
+                    color: 0xffaa00, 
+                    transparent: true, 
+                    opacity: 0.2 - i * 0.05 
+                })
+            );
+            scene.add(sunGlow);
+            sunGlowLayers.push(sunGlow);
+        }
+
+        // Create planets and orbits
+        const planetObjects = [];
+        const orbitLines = [];
+        const planetTrails = [];
+        const moons = [];
+        const rings = [];
+        let selectedPlanet = null;
+
+        planets.forEach((planetData, index) => {
+            // Create planet with texture
+            const geometry = new THREE.SphereGeometry(planetData.size, 64, 64);
+            
+            // Try to load texture, fallback to color
+            let material;
+            try {
+                const planetTexture = textureLoader.load(
+                    planetData.texture,
+                    (texture) => {
+                        texture.wrapS = THREE.RepeatWrapping;
+                        texture.wrapT = THREE.RepeatWrapping;
+                    },
+                    () => {
+                        // Fallback to color if texture fails
+                        material.color.setHex(planetData.color);
+                    }
+                );
+                material = new THREE.MeshPhongMaterial({ 
+                    map: planetTexture,
+                    color: planetData.color,
+                    shininess: 30
+                });
+            } catch (e) {
+                material = new THREE.MeshPhongMaterial({ 
+                    color: planetData.color,
+                    shininess: 30
+                });
+            }
+            
+            const planet = new THREE.Mesh(geometry, material);
+            
+            // Add planet highlight (invisible by default)
+            const highlightGeometry = new THREE.SphereGeometry(planetData.size * 1.1, 32, 32);
+            const highlightMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x00ff00, 
+                transparent: true, 
+                opacity: 0,
+                side: THREE.BackSide
+            });
+            const highlight = new THREE.Mesh(highlightGeometry, highlightMaterial);
+            planet.add(highlight);
+            
+            // Create orbit line
+            const orbitCurve = new THREE.EllipseCurve(
+                0, 0,
+                planetData.distance, planetData.distance,
+                0, 2 * Math.PI,
+                false,
+                0
+            );
+            const orbitPoints = orbitCurve.getPoints(200);
+            const orbitGeometry = new THREE.BufferGeometry().setFromPoints(
+                orbitPoints.map(point => new THREE.Vector3(point.x, 0, point.y))
+            );
+            const orbitMaterial = new THREE.LineBasicMaterial({ 
+                color: 0x666666, 
+                transparent: true, 
+                opacity: 0.4 
+            });
+            const orbitLine = new THREE.Line(orbitGeometry, orbitMaterial);
+            scene.add(orbitLine);
+            orbitLines.push(orbitLine);
+
+            // Create planet trail
+            const trailGeometry = new THREE.BufferGeometry();
+            const trailMaterial = new THREE.LineBasicMaterial({ 
+                color: planetData.color, 
+                transparent: true, 
+                opacity: 0.3,
+                linewidth: 2
+            });
+            const trail = new THREE.Line(trailGeometry, trailMaterial);
+            scene.add(trail);
+            planetTrails.push({ line: trail, positions: [] });
+
+            // Create rings for Saturn
+            if (planetData.hasRings) {
+                const ringGeometry = new THREE.RingGeometry(planetData.size * 1.5, planetData.size * 2.2, 64);
+                const ringMaterial = new THREE.MeshBasicMaterial({ 
+                    color: 0xaaaaaa, 
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.6
+                });
+                const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+                ring.rotation.x = Math.PI / 2;
+                planet.add(ring);
+                rings.push(ring);
+            }
+
+            // Create moon for Earth
+            if (planetData.hasMoon) {
+                const moonGeometry = new THREE.SphereGeometry(planetData.size * 0.3, 32, 32);
+                const moonMaterial = new THREE.MeshPhongMaterial({ color: 0xaaaaaa });
+                const moon = new THREE.Mesh(moonGeometry, moonMaterial);
+                moon.position.set(planetData.size * 2, 0, 0);
+                planet.add(moon);
+                moons.push({ moon: moon, planet: planet, distance: planetData.size * 2 });
+            }
+
+            // Initial planet position
+            planet.position.x = planetData.distance;
+            scene.add(planet);
+
+            // Make planet clickable
+            planet.userData = {
+                ...planetData,
+                angle: index * (Math.PI / 4),
+                originalDistance: planetData.distance,
+                highlight: highlight,
+                isSelected: false
+            };
+
+            planetObjects.push(planet);
+        });
+
+        // Animation state
+        let isPlaying = true;
+        let animationSpeed = 1;
+        let time = 0;
+        let lastTime = performance.now();
+        let fps = 60;
+        let frameCount = 0;
+        let fpsTime = 0;
+
+        // Mouse controls
+        let mouseDown = false;
+        let mouseButton = 0;
+        let lastMouseX = 0;
+        let lastMouseY = 0;
+
+        const onMouseDown = (event) => {
+            mouseDown = true;
+            mouseButton = event.button;
+            lastMouseX = event.clientX;
+            lastMouseY = event.clientY;
+        };
+
+        const onMouseUp = () => {
+            mouseDown = false;
+        };
+
+        const onMouseMove = (event) => {
+            if (!mouseDown) return;
+
+            const deltaX = event.clientX - lastMouseX;
+            const deltaY = event.clientY - lastMouseY;
+
+            if (mouseButton === 0) { // Left click - rotate
+                const spherical = new THREE.Spherical();
+                spherical.setFromVector3(camera.position);
+                spherical.theta -= deltaX * 0.01;
+                spherical.phi += deltaY * 0.01;
+                spherical.phi = Math.max(0.1, Math.min(Math.PI - 0.1, spherical.phi));
+                camera.position.setFromSpherical(spherical);
+                camera.lookAt(0, 0, 0);
+            } else if (mouseButton === 2) { // Right click - pan
+                const panSpeed = camera.position.length() * 0.001;
+                const right = new THREE.Vector3();
+                camera.getWorldDirection(right);
+                right.cross(camera.up).normalize();
+                const up = camera.up.clone();
+                camera.position.add(right.multiplyScalar(-deltaX * panSpeed));
+                camera.position.add(up.multiplyScalar(deltaY * panSpeed));
+            }
+
+            lastMouseX = event.clientX;
+            lastMouseY = event.clientY;
+        };
+
+        const onWheel = (event) => {
+            const zoomSpeed = 0.1;
+            const direction = event.deltaY > 0 ? 1 : -1;
+            camera.position.multiplyScalar(1 + direction * zoomSpeed);
+        };
+
+        renderer.domElement.addEventListener('mousedown', onMouseDown);
+        renderer.domElement.addEventListener('mouseup', onMouseUp);
+        renderer.domElement.addEventListener('mousemove', onMouseMove);
+        renderer.domElement.addEventListener('wheel', onWheel);
+        renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        // Controls
+        document.getElementById('speedSlider').addEventListener('input', (e) => {
+            animationSpeed = parseFloat(e.target.value);
+            document.getElementById('speedValue').textContent = animationSpeed.toFixed(1) + 'x';
+        });
+
+        document.getElementById('cameraSlider').addEventListener('input', (e) => {
+            const distance = parseFloat(e.target.value);
+            const direction = camera.position.clone().normalize();
+            camera.position.copy(direction.multiplyScalar(distance));
+            document.getElementById('cameraValue').textContent = distance;
+        });
+
+        document.getElementById('showOrbits').addEventListener('change', (e) => {
+            orbitLines.forEach(orbit => {
+                orbit.visible = e.target.checked;
+            });
+        });
+
+        document.getElementById('playPauseBtn').addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            const btn = document.getElementById('playPauseBtn');
+            btn.textContent = isPlaying ? '⏸ Pause' : '▶ Play';
+            btn.classList.toggle('active', !isPlaying);
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            camera.position.set(0, 100, 200);
+            camera.lookAt(0, 0, 0);
+            document.getElementById('cameraSlider').value = 200;
+            document.getElementById('cameraValue').textContent = '200';
+        });
+
+        document.getElementById('focusSunBtn').addEventListener('click', () => {
+            camera.position.set(0, 50, 100);
+            camera.lookAt(0, 0, 0);
+            document.getElementById('cameraSlider').value = 100;
+            document.getElementById('cameraValue').textContent = '100';
+        });
+
+        let autoRotate = false;
+        let showTrails = true;
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        document.getElementById('autoRotateBtn').addEventListener('click', () => {
+            autoRotate = !autoRotate;
+            const btn = document.getElementById('autoRotateBtn');
+            btn.classList.toggle('active', autoRotate);
+            btn.textContent = autoRotate ? '⏹ Stop Rotate' : '🔄 Auto Rotate';
+        });
+
+        document.getElementById('showTrailsBtn').addEventListener('click', () => {
+            showTrails = !showTrails;
+            planetTrails.forEach(trail => {
+                trail.line.visible = showTrails;
+            });
+            const btn = document.getElementById('showTrailsBtn');
+            btn.classList.toggle('active', !showTrails);
+            btn.textContent = showTrails ? '✨ Show Trails' : '✨ Hide Trails';
+        });
+
+        renderer.domElement.addEventListener('click', (event) => {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(planetObjects);
+            
+            if (intersects.length > 0) {
+                const clickedPlanet = intersects[0].object;
+                
+                if (selectedPlanet) {
+                    selectedPlanet.userData.highlight.material.opacity = 0;
+                    selectedPlanet.userData.isSelected = false;
+                }
+                
+                selectedPlanet = clickedPlanet;
+                clickedPlanet.userData.highlight.material.opacity = 0.5;
+                clickedPlanet.userData.isSelected = true;
+                
+                const distance = clickedPlanet.userData.originalDistance + 15;
+                const direction = clickedPlanet.position.clone().normalize();
+                camera.position.copy(direction.multiplyScalar(distance));
+                camera.lookAt(clickedPlanet.position);
+            }
+        });
+
+        // Update planet info
+        function updatePlanetInfo() {
+            const container = document.getElementById('planetInfoContainer');
+            container.innerHTML = '';
+            
+            planets.forEach((planet, index) => {
+                const planetObj = planetObjects[index];
+                const info = document.createElement('div');
+                info.className = 'planet-info';
+                info.innerHTML = `
+                    <h4>${planet.name}</h4>
+                    <p>Distance: ${planet.distance} units</p>
+                    <p>Size: ${planet.size} units</p>
+                    <p>Speed: ${(planet.speed * 100).toFixed(1)}%</p>
+                `;
+                info.addEventListener('click', () => {
+                    const distance = planet.distance + 20;
+                    camera.position.set(distance, distance * 0.5, distance);
+                    camera.lookAt(planetObj.position);
+                });
+                container.appendChild(info);
+            });
+        }
+
+        updatePlanetInfo();
+
+        // Panel toggle functionality
+        let controlsVisible = true;
+        let infoVisible = false;
+
+        document.getElementById('controlToggle').addEventListener('click', () => {
+            controlsVisible = !controlsVisible;
+            const panel = document.getElementById('controlPanel');
+            panel.classList.toggle('hidden', !controlsVisible);
+        });
+
+        document.getElementById('infoToggle').addEventListener('click', () => {
+            infoVisible = !infoVisible;
+            const panel = document.getElementById('infoPanel');
+            panel.classList.toggle('hidden', !infoVisible);
+        });
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const currentTime = performance.now();
+            const deltaTime = (currentTime - lastTime) / 1000;
+            lastTime = currentTime;
+
+            // FPS calculation
+            frameCount++;
+            fpsTime += deltaTime;
+            if (fpsTime >= 1) {
+                fps = Math.round(frameCount / fpsTime);
+                document.getElementById('fps').textContent = fps;
+                frameCount = 0;
+                fpsTime = 0;
+            }
+
+            if (isPlaying) {
+                time += deltaTime * animationSpeed;
+                document.getElementById('time').textContent = Math.floor(time);
+
+                // Update sun glow
+                sunGlowLayers.forEach((glow, i) => {
+                    glow.scale.setScalar(1 + Math.sin(time * 2 + i) * 0.1);
+                });
+
+                // Auto rotate camera
+                if (autoRotate) {
+                    const angle = time * 0.1;
+                    const radius = camera.position.length();
+                    camera.position.x = Math.cos(angle) * radius;
+                    camera.position.z = Math.sin(angle) * radius;
+                    camera.lookAt(0, 0, 0);
+                }
+
+                // Update planets
+                planetObjects.forEach((planet, index) => {
+                    const data = planet.userData;
+                    
+                    // Revolution
+                    data.angle += data.speed * animationSpeed;
+                    planet.position.x = Math.cos(data.angle) * data.originalDistance;
+                    planet.position.z = Math.sin(data.angle) * data.originalDistance;
+                    
+                    // Rotation
+                    planet.rotation.y += data.rotationSpeed * animationSpeed;
+
+                    // Update trails
+                    if (showTrails) {
+                        const trail = planetTrails[index];
+                        trail.positions.push(planet.position.clone());
+                        if (trail.positions.length > 100) {
+                            trail.positions.shift();
+                        }
+                        if (trail.positions.length > 1) {
+                            trail.line.geometry.setFromPoints(trail.positions);
+                        }
+                    }
+
+                    // Update moon (if exists)
+                    if (data.hasMoon) {
+                        const moonData = moons.find(m => m.planet === planet);
+                        if (moonData) {
+                            moonData.moon.rotation.y += 0.05 * animationSpeed;
+                            const moonAngle = time * 0.5;
+                            moonData.moon.position.x = Math.cos(moonAngle) * moonData.distance;
+                            moonData.moon.position.z = Math.sin(moonAngle) * moonData.distance;
+                        }
+                    }
+                });
+            }
+            
+            renderer.render(scene, camera);
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // ========== TAB SWITCHING ==========
+        function switchTab(tab) {
+            const solarContainer = document.getElementById('canvas-container');
+            const gameContainer = document.getElementById('gameContainer');
+            const controlPanel = document.getElementById('controlPanel');
+            const stats = document.getElementById('stats');
+            const tabs = document.querySelectorAll('.tab-btn');
+            
+            tabs.forEach(t => t.classList.remove('active'));
+            
+            if (tab === 'solar') {
+                tabs[0].classList.add('active');
+                solarContainer.style.display = 'block';
+                gameContainer.classList.remove('active');
+                controlPanel.style.display = 'block';
+                stats.style.display = 'block';
+                
+                // Stop game completely
+                if (gameLoopRunning) {
+                    cancelAnimationFrame(gameAnimationId);
+                    gameLoopRunning = false;
+                }
+                if (enemySpawnInterval) {
+                    clearInterval(enemySpawnInterval);
+                    enemySpawnInterval = null;
+                }
+                
+                // Remove game event listeners to prevent interference
+                if (movePlayerHandler) {
+                    document.removeEventListener("keydown", movePlayerHandler);
+                    movePlayerHandler = null;
+                }
+                if (handleKeyUpHandler) {
+                    document.removeEventListener("keyup", handleKeyUpHandler);
+                    handleKeyUpHandler = null;
+                }
+                
+                // Hide game over overlay
+                document.getElementById('gameOverlay').classList.remove('active');
+            } else {
+                tabs[1].classList.add('active');
+                solarContainer.style.display = 'none';
+                gameContainer.classList.add('active');
+                controlPanel.style.display = 'none';
+                stats.style.display = 'none';
+                if (!gameLoopRunning) {
+                    start2DGame();
+                }
+            }
+        }
+
+        // ========== 2D SHOOTING GAME CODE ==========
+        let gameCanvas, gameCtx;
+        let gamePlayer;
+        let gameBullets = [];
+        let gameEnemies = [];
+        let gamePowerUps = [];
+        let gameParticles = [];
+        let gameStars = [];
+        let gameScore = 0;
+        let gameLives = 3;
+        let gameOver = false;
+        let gameLoopRunning = false;
+        let gameAnimationId;
+        let enemySpawnInterval;
+        let rapidFire = false;
+        let rapidFireTime = 0;
+        let shieldActive = false;
+        let shieldTime = 0;
+        let shootCooldown = 0;
+        let lastShootTime = 0;
+        let enemiesDestroyedCount = 0;
+        let movePlayerHandler = null;
+        let handleKeyUpHandler = null;
+
+        function start2DGame() {
+            if (gameLoopRunning) return;
+            
+            gameCanvas = document.getElementById("gameCanvas");
+            gameCtx = gameCanvas.getContext("2d");
+
+            // Player
+            gamePlayer = {
+                x: gameCanvas.width / 2 - 20,
+                y: gameCanvas.height - 60,
+                width: 40,
+                height: 40,
+                speed: 6
+            };
+
+            // Reset game state
+            gameBullets = [];
+            gameEnemies = [];
+            gamePowerUps = [];
+            gameParticles = [];
+            gameStars = [];
+            gameScore = 0;
+            gameLives = 3;
+            gameOver = false;
+            rapidFire = false;
+            rapidFireTime = 0;
+            shieldActive = false;
+            shieldTime = 0;
+            shootCooldown = 0;
+            lastShootTime = 0;
+            enemiesDestroyedCount = 0;
+
+            // Hide game over overlay
+            document.getElementById('gameOverlay').classList.remove('active');
+
+            // Create background stars (more stars for space effect)
+            for (let i = 0; i < 100; i++) {
+                gameStars.push({
+                    x: Math.random() * gameCanvas.width,
+                    y: Math.random() * gameCanvas.height,
+                    size: Math.random() * 2 + 0.5,
+                    speed: Math.random() * 1.5 + 0.5
+                });
+            }
+
+            // Remove old listeners if they exist
+            if (movePlayerHandler) {
+                document.removeEventListener("keydown", movePlayerHandler);
+            }
+            if (handleKeyUpHandler) {
+                document.removeEventListener("keyup", handleKeyUpHandler);
+            }
+
+            // Add new listeners
+            movePlayerHandler = movePlayer;
+            handleKeyUpHandler = handleKeyUp;
+            document.addEventListener("keydown", movePlayerHandler);
+            document.addEventListener("keyup", handleKeyUpHandler);
+            
+            // Setup mouse tracking for game canvas
+            setupGameCanvasMouseTracking();
+            
+            // Clear any existing interval
+            if (enemySpawnInterval) {
+                clearInterval(enemySpawnInterval);
+            }
+            enemySpawnInterval = setInterval(createEnemy, 1200);
+            
+            gameLoop();
+        }
+
+        // Track pressed keys for smooth movement
+        let keysPressed = {};
+        let mouseOverGameCanvas = false;
+
+        // Track mouse position over game canvas
+        function setupGameCanvasMouseTracking() {
+            if (!gameCanvas) return;
+            
+            gameCanvas.addEventListener('mouseenter', () => {
+                mouseOverGameCanvas = true;
+            });
+            
+            gameCanvas.addEventListener('mouseleave', () => {
+                mouseOverGameCanvas = false;
+            });
+        }
+
+        function movePlayer(e) {
+            if (gameOver) return;
+            
+            // Handle Space bar - only shoot if mouse is over game canvas
+            if (e.code === "Space") {
+                // If game is running and mouse is over canvas, shoot
+                if (gameLoopRunning && mouseOverGameCanvas) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    shoot();
+                    return;
+                }
+                // If mouse is not over canvas (might be on button), don't prevent default
+                // This allows button clicks to work normally
+                if (!mouseOverGameCanvas) {
+                    return; // Let button handle the click
+                }
+            }
+            
+            // Track key presses
+            if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+                keysPressed.left = true;
+            }
+            if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+                keysPressed.right = true;
+            }
+            if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+                keysPressed.up = true;
+            }
+            if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+                keysPressed.down = true;
+            }
+        }
+
+        function handleKeyUp(e) {
+            if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+                keysPressed.left = false;
+            }
+            if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+                keysPressed.right = false;
+            }
+            if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+                keysPressed.up = false;
+            }
+            if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+                keysPressed.down = false;
+            }
+        }
+
+        function updatePlayerMovement() {
+            if (gameOver || !gamePlayer) return;
+            
+            // Move left
+            if (keysPressed.left && gamePlayer.x > 0) {
+                gamePlayer.x -= gamePlayer.speed;
+            }
+            // Move right
+            if (keysPressed.right && gamePlayer.x < gameCanvas.width - gamePlayer.width) {
+                gamePlayer.x += gamePlayer.speed;
+            }
+            // Move up
+            if (keysPressed.up && gamePlayer.y > 0) {
+                gamePlayer.y -= gamePlayer.speed;
+            }
+            // Move down
+            if (keysPressed.down && gamePlayer.y < gameCanvas.height - gamePlayer.height) {
+                gamePlayer.y += gamePlayer.speed;
+            }
+        }
+
+        function shoot() {
+            if (gameOver) return;
+            const currentTime = Date.now();
+            const cooldown = rapidFire ? 50 : 200; // Faster shooting with rapid fire
+            
+            if (currentTime - lastShootTime < cooldown) return;
+            lastShootTime = currentTime;
+
+            if (rapidFire) {
+                // Triple shot in rapid fire mode
+                for (let i = -1; i <= 1; i++) {
+                    gameBullets.push({
+                        x: gamePlayer.x + gamePlayer.width / 2 - 4 + i * 8,
+                        y: gamePlayer.y,
+                        width: 8,
+                        height: 15,
+                        speed: 7,
+                        color: '#00ffff'
+                    });
+                }
+            } else {
+                gameBullets.push({
+                    x: gamePlayer.x + gamePlayer.width / 2 - 4,
+                    y: gamePlayer.y,
+                    width: 8,
+                    height: 15,
+                    speed: 7,
+                    color: '#ffff00'
+                });
+            }
+        }
+
+        function drawPlayer() {
+            const px = gamePlayer.x;
+            const py = gamePlayer.y;
+            const w = gamePlayer.width;
+            const h = gamePlayer.height;
+            
+            // Draw shield if active
+            if (shieldActive) {
+                gameCtx.strokeStyle = '#00ffff';
+                gameCtx.lineWidth = 3;
+                gameCtx.beginPath();
+                gameCtx.arc(px + w/2, py + h/2, w/2 + 5, 0, Math.PI * 2);
+                gameCtx.stroke();
+            }
+            
+            // Draw player ship (better design)
+            gameCtx.fillStyle = "#00ff00";
+            // Main body
+            gameCtx.beginPath();
+            gameCtx.moveTo(px + w/2, py);
+            gameCtx.lineTo(px + w * 0.2, py + h);
+            gameCtx.lineTo(px + w * 0.8, py + h);
+            gameCtx.closePath();
+            gameCtx.fill();
+            
+            // Wings
+            gameCtx.fillStyle = "#00cc00";
+            gameCtx.fillRect(px, py + h * 0.6, w * 0.2, h * 0.3);
+            gameCtx.fillRect(px + w * 0.8, py + h * 0.6, w * 0.2, h * 0.3);
+            
+            // Cockpit
+            gameCtx.fillStyle = "#00ffff";
+            gameCtx.beginPath();
+            gameCtx.arc(px + w/2, py + h * 0.4, w * 0.15, 0, Math.PI * 2);
+            gameCtx.fill();
+        }
+
+        function drawBullets() {
+            for (let i = gameBullets.length - 1; i >= 0; i--) {
+                const b = gameBullets[i];
+                b.y -= b.speed;
+                
+                // Draw bullet with glow effect
+                gameCtx.fillStyle = b.color || '#ffff00';
+                gameCtx.shadowBlur = 10;
+                gameCtx.shadowColor = b.color || '#ffff00';
+                gameCtx.fillRect(b.x, b.y, b.width, b.height);
+                gameCtx.shadowBlur = 0;
+                
+                if (b.y < 0) gameBullets.splice(i, 1);
+            }
+        }
+
+        function createEnemy() {
+            if (gameOver) return;
+            const types = ['normal', 'fast', 'tank'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            
+            let size, speed, color, health;
+            if (type === 'fast') {
+                size = 30;
+                speed = 3 + Math.random() * 2;
+                color = '#ff6600';
+                health = 1;
+            } else if (type === 'tank') {
+                size = 50;
+                speed = 1 + Math.random();
+                color = '#990000';
+                health = 3;
+            } else {
+                size = 40;
+                speed = 2 + Math.random() * 2;
+                color = '#ff0000';
+                health = 1;
+            }
+            
+            gameEnemies.push({
+                x: Math.random() * (gameCanvas.width - size),
+                y: -size,
+                width: size,
+                height: size,
+                speed: speed,
+                color: color,
+                health: health,
+                maxHealth: health,
+                type: type
+            });
+        }
+
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 15; i++) {
+                gameParticles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    life: 1.0,
+                    decay: 0.02,
+                    size: Math.random() * 4 + 2,
+                    color: color || '#ffaa00'
+                });
+            }
+        }
+
+        function createPowerUp(x, y) {
+            const types = ['health', 'rapid', 'shield'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            gamePowerUps.push({
+                x: x,
+                y: y,
+                width: 25,
+                height: 25,
+                speed: 2,
+                type: type,
+                rotation: 0
+            });
+        }
+
+        function drawEnemies() {
+            for (let eIndex = gameEnemies.length - 1; eIndex >= 0; eIndex--) {
+                const enemy = gameEnemies[eIndex];
+                enemy.y += enemy.speed;
+                
+                // Draw enemy with better design
+                gameCtx.fillStyle = enemy.color;
+                gameCtx.beginPath();
+                gameCtx.arc(enemy.x + enemy.width/2, enemy.y + enemy.height/2, enemy.width/2, 0, Math.PI * 2);
+                gameCtx.fill();
+                
+                // Draw health bar for tanks
+                if (enemy.type === 'tank' && enemy.health < enemy.maxHealth) {
+                    const barWidth = enemy.width;
+                    const barHeight = 4;
+                    const healthPercent = enemy.health / enemy.maxHealth;
+                    gameCtx.fillStyle = '#ff0000';
+                    gameCtx.fillRect(enemy.x, enemy.y - 8, barWidth, barHeight);
+                    gameCtx.fillStyle = '#00ff00';
+                    gameCtx.fillRect(enemy.x, enemy.y - 8, barWidth * healthPercent, barHeight);
+                }
+
+                // Player collision
+                if (
+                    gamePlayer.x < enemy.x + enemy.width &&
+                    gamePlayer.x + gamePlayer.width > enemy.x &&
+                    gamePlayer.y < enemy.y + enemy.height &&
+                    gamePlayer.y + gamePlayer.height > enemy.y
+                ) {
+                    if (!shieldActive) {
+                        gameLives--;
+                        if (gameLives <= 0) {
+                            gameOver = true;
+                        }
+                        createParticles(enemy.x + enemy.width/2, enemy.y + enemy.height/2, '#ff0000');
+                        gameEnemies.splice(eIndex, 1);
+                    } else {
+                        // Shield blocks damage
+                        createParticles(enemy.x + enemy.width/2, enemy.y + enemy.height/2, '#00ffff');
+                        gameEnemies.splice(eIndex, 1);
+                        gameScore += 10;
+                    }
+                    continue;
+                }
+
+                // Bullet collision
+                for (let bIndex = gameBullets.length - 1; bIndex >= 0; bIndex--) {
+                    const b = gameBullets[bIndex];
+                    if (
+                        b.x < enemy.x + enemy.width &&
+                        b.x + b.width > enemy.x &&
+                        b.y < enemy.y + enemy.height &&
+                        b.y + b.height > enemy.y
+                    ) {
+                        enemy.health--;
+                        gameBullets.splice(bIndex, 1);
+                        
+                        if (enemy.health <= 0) {
+                            createParticles(enemy.x + enemy.width/2, enemy.y + enemy.height/2, enemy.color);
+                            
+                            // Drop power-up (30% chance)
+                            if (Math.random() < 0.3) {
+                                createPowerUp(enemy.x + enemy.width/2, enemy.y + enemy.height/2);
+                            }
+                            
+                            gameScore += enemy.type === 'tank' ? 50 : enemy.type === 'fast' ? 30 : 20;
+                            enemiesDestroyedCount++;
+                            gameEnemies.splice(eIndex, 1);
+                        }
+                        break;
+                    }
+                }
+
+                if (enemy.y > gameCanvas.height) gameEnemies.splice(eIndex, 1);
+            }
+        }
+
+        function drawBackground() {
+            // Draw space background with gradient (similar to solar system)
+            const gradient = gameCtx.createLinearGradient(0, 0, 0, gameCanvas.height);
+            gradient.addColorStop(0, '#000428');
+            gradient.addColorStop(1, '#004e92');
+            gameCtx.fillStyle = gradient;
+            gameCtx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+            
+            // Draw stars (more stars for space effect)
+            gameCtx.fillStyle = "#ffffff";
+            for (let star of gameStars) {
+                star.y += star.speed;
+                if (star.y > gameCanvas.height) {
+                    star.y = 0;
+                    star.x = Math.random() * gameCanvas.width;
+                }
+                
+                // Twinkling effect
+                const twinkle = Math.sin(Date.now() * 0.001 + star.x) * 0.3 + 0.7;
+                gameCtx.globalAlpha = twinkle;
+                gameCtx.beginPath();
+                gameCtx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                gameCtx.fill();
+                gameCtx.globalAlpha = 1;
+            }
+            
+            // Draw some distant planets/nebula effect
+            gameCtx.globalAlpha = 0.1;
+            gameCtx.fillStyle = '#4fc3f7';
+            gameCtx.beginPath();
+            gameCtx.arc(gameCanvas.width * 0.2, gameCanvas.height * 0.3, 60, 0, Math.PI * 2);
+            gameCtx.fill();
+            
+            gameCtx.fillStyle = '#ff6b9d';
+            gameCtx.beginPath();
+            gameCtx.arc(gameCanvas.width * 0.8, gameCanvas.height * 0.7, 50, 0, Math.PI * 2);
+            gameCtx.fill();
+            gameCtx.globalAlpha = 1;
+        }
+
+        function drawPowerUps() {
+            for (let i = gamePowerUps.length - 1; i >= 0; i--) {
+                const power = gamePowerUps[i];
+                power.y += power.speed;
+                power.rotation += 0.1;
+                
+                gameCtx.save();
+                gameCtx.translate(power.x, power.y);
+                gameCtx.rotate(power.rotation);
+                
+                if (power.type === 'health') {
+                    gameCtx.fillStyle = '#ff0000';
+                } else if (power.type === 'rapid') {
+                    gameCtx.fillStyle = '#00ffff';
+                } else if (power.type === 'shield') {
+                    gameCtx.fillStyle = '#0000ff';
+                }
+                
+                gameCtx.beginPath();
+                gameCtx.moveTo(0, -power.height/2);
+                for (let j = 0; j < 6; j++) {
+                    const angle = (Math.PI * 2 / 6) * j;
+                    gameCtx.lineTo(Math.cos(angle) * power.width/2, Math.sin(angle) * power.width/2);
+                }
+                gameCtx.closePath();
+                gameCtx.fill();
+                gameCtx.restore();
+                
+                // Check collision with player
+                if (
+                    gamePlayer.x < power.x + power.width &&
+                    gamePlayer.x + gamePlayer.width > power.x &&
+                    gamePlayer.y < power.y + power.height &&
+                    gamePlayer.y + gamePlayer.height > power.y
+                ) {
+                    if (power.type === 'health') {
+                        gameLives = Math.min(5, gameLives + 1);
+                    } else if (power.type === 'rapid') {
+                        rapidFire = true;
+                        rapidFireTime = 10; // 10 seconds
+                    } else if (power.type === 'shield') {
+                        shieldActive = true;
+                        shieldTime = 8; // 8 seconds
+                    }
+                    gamePowerUps.splice(i, 1);
+                }
+                
+                if (power.y > gameCanvas.height) gamePowerUps.splice(i, 1);
+            }
+        }
+
+        function drawParticles() {
+            for (let i = gameParticles.length - 1; i >= 0; i--) {
+                const p = gameParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= p.decay;
+                
+                gameCtx.globalAlpha = p.life;
+                gameCtx.fillStyle = p.color;
+                gameCtx.beginPath();
+                gameCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                gameCtx.fill();
+                gameCtx.globalAlpha = 1;
+                
+                if (p.life <= 0) {
+                    gameParticles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawScore() {
+            gameCtx.fillStyle = "white";
+            gameCtx.font = "bold 18px Arial";
+            gameCtx.fillText("Score: " + gameScore, 10, 25);
+            gameCtx.fillText("Lives: " + gameLives, 10, 50);
+            
+            // Show power-up status
+            if (rapidFire) {
+                gameCtx.fillStyle = "#00ffff";
+                gameCtx.fillText("RAPID FIRE!", 10, 75);
+            }
+            if (shieldActive) {
+                gameCtx.fillStyle = "#0000ff";
+                gameCtx.fillText("SHIELD ACTIVE!", 10, rapidFire ? 100 : 75);
+            }
+        }
+
+        function gameLoop() {
+            if (!gameLoopRunning) {
+                gameLoopRunning = true;
+            }
+
+            if (gameOver) {
+                // Show game over overlay
+                const overlay = document.getElementById('gameOverlay');
+                overlay.classList.add('active');
+                document.getElementById('finalScoreDisplay').textContent = gameScore;
+                document.getElementById('enemiesDestroyed').textContent = enemiesDestroyedCount;
+                
+                // Still draw background while game over
+                drawBackground();
+                
+                // Stop game loop
+                if (gameLoopRunning) {
+                    cancelAnimationFrame(gameAnimationId);
+                    gameLoopRunning = false;
+                }
+                if (enemySpawnInterval) {
+                    clearInterval(enemySpawnInterval);
+                    enemySpawnInterval = null;
+                }
+                return;
+            }
+
+            // Update player movement
+            updatePlayerMovement();
+            
+            // Update power-up timers
+            if (rapidFireTime > 0) {
+                rapidFireTime -= 0.016; // ~60fps
+                if (rapidFireTime <= 0) {
+                    rapidFire = false;
+                }
+            }
+            if (shieldTime > 0) {
+                shieldTime -= 0.016;
+                if (shieldTime <= 0) {
+                    shieldActive = false;
+                }
+            }
+            
+            gameCtx.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+            drawBackground();
+            drawPowerUps();
+            drawPlayer();
+            drawBullets();
+            drawEnemies();
+            drawParticles();
+            drawScore();
+
+            gameAnimationId = requestAnimationFrame(gameLoop);
+        }
+
+        // Restart game function
+        function restartGame() {
+            document.getElementById('gameOverlay').classList.remove('active');
+            gameOver = false;
+            gameLoopRunning = false;
+            if (enemySpawnInterval) {
+                clearInterval(enemySpawnInterval);
+            }
+            start2DGame();
+        }
+
+        // Initialize button listeners when page loads
+        window.addEventListener('load', () => {
+            const restartBtn = document.getElementById('restartGameBtn');
+            const backToSolarBtn = document.getElementById('backToSolarBtn');
+            
+            if (restartBtn) {
+                restartBtn.addEventListener('click', restartGame);
+            }
+            if (backToSolarBtn) {
+                backToSolarBtn.addEventListener('click', () => {
+                    switchTab('solar');
+                });
+            }
+        });
+        
+        // Start animation
+        animate();
+    </script>
+</body>
+</html>
